@@ -133,6 +133,19 @@ def test_program_names_match_what_was_retrieved():
         ["WIC", "Earned Income Credit", "Pension Credit"]
 
 
+def test_sample_ingest_loads_the_fictional_programs(tmp_path, monkeypatch):
+    import sys
+
+    import ingest
+
+    real = store.get_collection
+    monkeypatch.setattr(store, "get_collection", lambda reset=False: real(tmp_path, reset=reset))
+    monkeypatch.setattr(sys, "argv", ["ingest.py", "--sample"])
+    ingest.main()
+    names = {m["program_name"] for m in real(tmp_path).get(include=["metadatas"])["metadatas"]}
+    assert len(names) == 12
+
+
 def test_programs_are_read_as_soon_as_each_one_is_complete():
     reply = ('{"summary": "You may get {two} programs", "programs": [{"program_name": "A \\"quoted\\" }", '
              '"page": 1}, {"program_name": "B", "nested": {"x": [1, 2]}}, {"program_name": "C')

@@ -1,6 +1,8 @@
-"""Rebuild the vector store from docs/*.pdf. Optional docs/meta.json overrides per-file metadata:
+"""Rebuild the vector store from docs/*.pdf (or, with --sample, from the fictional programs in evals/corpus).
+Optional docs/meta.json overrides per-file metadata:
 {"some-program.pdf": {"program_name": "...", "region": "...", "category": "..."}}"""
 import json
+import sys
 from pathlib import Path
 
 from rag import store
@@ -33,12 +35,16 @@ def build_chunks(docs_dir):
 
 
 def main():
-    chunks = build_chunks(DOCS)
+    if "--sample" in sys.argv:
+        from evals.run_eval import corpus_chunks
+        chunks, source = corpus_chunks(), "the 12 fictional sample programs in evals/corpus"
+    else:
+        chunks, source = build_chunks(DOCS), str(DOCS)
     if not chunks:
-        raise SystemExit(f"No text found in {DOCS}\\*.pdf. Add text-based PDFs and run again.")
+        raise SystemExit(f"No text found in {DOCS}\\*.pdf. Add text-based PDFs, or run: python ingest.py --sample")
     collection = store.get_collection(reset=True)
     store.add(collection, chunks)
-    print(f"Ingested {len(chunks)} chunks from {DOCS}.")
+    print(f"Ingested {len(chunks)} chunks from {source}.")
 
 
 if __name__ == "__main__":
